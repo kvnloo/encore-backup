@@ -119,7 +119,8 @@ fn each_language_names_its_target_by_its_own_key() {
     assert_eq!(
         svc.build,
         BuildConfig::Rust(RustBuild {
-            bin: Some("api".to_string())
+            bin: Some("api".to_string()),
+            standalone: false,
         })
     );
     assert_eq!(
@@ -566,6 +567,49 @@ fn typescript_build_keys_are_typescripts_only() {
                 "{lang} {key}"
             );
         }
+    }
+}
+
+#[test]
+fn a_rust_service_is_built_by_a_cargo_build_of_its_own_when_standalone() {
+    let svc = ok("rust", r#""build": { "standalone": true }"#);
+    assert_eq!(
+        svc.build,
+        BuildConfig::Rust(RustBuild {
+            bin: None,
+            standalone: true,
+        })
+    );
+    let svc = ok("rust", r#""bin": "api", "build": { "standalone": false }"#);
+    assert_eq!(
+        svc.build,
+        BuildConfig::Rust(RustBuild {
+            bin: Some("api".to_string()),
+            standalone: false,
+        })
+    );
+    refused(
+        "rust",
+        r#""build": { "standalone": "yes" }"#,
+        &["\"build\".\"standalone\" must be true or false"],
+    );
+    refused(
+        "rust",
+        r#""build": { "cmd": ["make"], "standalone": true }"#,
+        &["\"build\".\"standalone\" applies to the cargo build, which \"cmd\" replaces"],
+    );
+    for (lang, name) in [
+        ("go", "Go"),
+        ("python", "Python"),
+        ("typescript", "TypeScript"),
+    ] {
+        assert_eq!(
+            err(lang, r#""build": { "standalone": true }"#),
+            format!(
+                "\"build\".\"standalone\" is only supported for Rust services; {name} services are \
+                 each built on their own"
+            )
+        );
     }
 }
 

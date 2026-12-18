@@ -2093,6 +2093,7 @@ mod tests {
             hooks: Default::default(),
             build: BuildConfig::Rust(encore_parser::ir::RustBuild {
                 bin: Some("server".into()),
+                standalone: false,
             }),
             workers: vec![worker("indexer", "indexer-bin")],
             ..go_service(app.path(), None)

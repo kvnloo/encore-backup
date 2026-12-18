@@ -383,6 +383,11 @@ pub struct RustBuild {
     /// Workers' are set apart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bin: Option<String>,
+    /// Its `standalone`: built by a `cargo build` of its own even when other
+    /// services being built are members of its workspace, so no other
+    /// service's dependencies add features to its own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub standalone: bool,
 }
 
 /// `cargo run` options.

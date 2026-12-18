@@ -234,6 +234,24 @@ fn build(
         .remove("cmd")
         .map(|v| command(v, "\"build\".\"cmd\""))
         .transpose()?;
+    let standalone = match obj.remove("standalone") {
+        None => false,
+        Some(_) if lang != ServiceLang::Rust => {
+            return Err(format!(
+                "\"build\".\"standalone\" is only supported for Rust services; {} services are \
+                 each built on their own",
+                lang_name(lang)
+            ));
+        }
+        Some(_) if cmd.is_some() => {
+            return Err(
+                "\"build\".\"standalone\" applies to the cargo build, which \"cmd\" replaces"
+                    .to_string(),
+            );
+        }
+        Some(Value::Bool(standalone)) => standalone,
+        Some(_) => return Err("\"build\".\"standalone\" must be true or false".to_string()),
+    };
     let config = match lang {
         ServiceLang::TypeScript => {
             let script = obj
@@ -328,6 +346,7 @@ fn build(
                 }),
                 (None, ServiceLang::Rust) => BuildConfig::Rust(RustBuild {
                     bin: target.map(str::to_string),
+                    standalone,
                 }),
                 (None, _) => BuildConfig::Python(PythonBuild::default()),
             }
